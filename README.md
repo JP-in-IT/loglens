@@ -96,7 +96,7 @@ Each mitigation has a regression test in `tests/test_security.py`.
 python3 -m unittest discover -s tests -v
 ```
 
-39 tests cover the parsers, every detection rule (including the cases that should *not* fire), the CLI, and the hostile-input cases above. GitHub Actions runs them on every push across Python 3.9–3.13.
+39 tests cover the parsers, every detection rule (including the cases that should *not* fire), the CLI, and the hostile-input cases above. GitHub Actions runs them on every push across Python 3.10–3.13.
 
 ## Limitations and next steps
 
