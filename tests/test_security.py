@@ -6,7 +6,6 @@ the parsers and report are treated as an attack surface.
 
 import time
 import unittest
-from datetime import datetime
 
 from loglens import detectors
 from loglens.detectors import Finding
