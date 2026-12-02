@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keep the GitHub Actions used in CI up to date (and patched).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # LogLens has no runtime dependencies today; this watches pyproject.toml if any are added.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly

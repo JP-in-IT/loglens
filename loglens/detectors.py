@@ -163,7 +163,16 @@ def detect_success_after_failures(
 # repetition ({0,100}) instead of .+ so a crafted URL can't trigger
 # catastrophic backtracking (ReDoS) and stall the analyzer.
 _ATTACK_SIGNATURES = [
-    ("sql_injection", re.compile(r"(\bunion\b.{0,100}?\bselect\b|'\s{0,10}or\s{0,10}'?1'?\s{0,10}=\s{0,10}'?1|--\s{0,10}$|\bsleep\()", re.I)),
+    (
+        "sql_injection",
+        re.compile(
+            r"(\bunion\b.{0,100}?\bselect\b"
+            r"|'\s{0,10}or\s{0,10}'?1'?\s{0,10}=\s{0,10}'?1"
+            r"|--\s{0,10}$"
+            r"|\bsleep\()",
+            re.I,
+        ),
+    ),
     ("path_traversal", re.compile(r"(\.\./|\.\.\\|/etc/passwd|boot\.ini)", re.I)),
     ("xss", re.compile(r"(<script|javascript:|onerror\s*=)", re.I)),
     ("sensitive_file_probe", re.compile(r"(/\.env|/\.git/|wp-config\.php|/phpmyadmin)", re.I)),
