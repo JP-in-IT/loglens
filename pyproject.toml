@@ -7,7 +7,7 @@ name = "loglens"
 version = "0.1.0"
 description = "Detect brute force, account discovery, and web attacks in SSH and web server logs."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Jonathan Pineset" }]
 
