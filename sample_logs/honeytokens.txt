@@ -1,0 +1,11 @@
+# Decoy names for LogLens. Nothing legitimate should ever use these.
+# Plant them where an attacker would look (an old config file, a fake
+# credentials note, robots.txt) and any use of one is worth an alert.
+
+# Usernames: these accounts do not exist (or are disabled) on the server.
+svc_backup_old
+admin_legacy
+
+# Web paths (start with /): never linked from the real site.
+/backup-2019.zip
+/internal/passwords.txt
