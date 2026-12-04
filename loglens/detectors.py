@@ -10,7 +10,7 @@ import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Set, Tuple
 from urllib.parse import unquote
 
 from .parsers import AuthEvent, WebEvent
@@ -250,6 +250,97 @@ def detect_error_bursts(events: Iterable[WebEvent], threshold: int = 20) -> List
         )
         for ip, evts in errors.items()
         if len(evts) >= threshold
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Honeytokens (deception)
+# ---------------------------------------------------------------------------
+# A honeytoken is a decoy: a username or URL that exists only as a trap. No
+# legitimate user or process has a reason to touch one, so any hit is a
+# high-confidence signal with almost no false positives, and it needs no CVE
+# or attack signature to work. The trade-off: it only fires once someone is
+# already probing, so it complements patching rather than replacing it.
+
+
+def load_honeytokens(lines: Iterable[str]) -> Set[str]:
+    """Read decoy names, one per line. Blank lines and # comments are ignored."""
+    tokens = set()
+    for line in lines:
+        entry = line.split("#", 1)[0].strip()
+        if entry:
+            tokens.add(entry)
+    return tokens
+
+
+def split_honeytokens(tokens: Iterable[str]) -> Tuple[Set[str], Set[str]]:
+    """Split one decoy list into (usernames, web paths). Entries starting with / are paths."""
+    users = {t for t in tokens if not t.startswith("/")}
+    paths = {_normalize_path(t) for t in tokens if t.startswith("/")}
+    return users, paths
+
+
+def _normalize_path(path: str) -> str:
+    # Decode first so %2F-style encoding can't dodge the trap, drop the query
+    # string, and ignore case and a trailing slash.
+    path = _decode(path).split("?", 1)[0].split("#", 1)[0].lower()
+    return path.rstrip("/") or "/"
+
+
+def detect_honeytoken_users(events: Iterable[AuthEvent], trap_users: Set[str]) -> List[Finding]:
+    """Flag any SSH attempt that uses a decoy account name.
+
+    A failed or invalid attempt is high severity: someone found the name (in a
+    planted config file, a leaked list, or by guessing) and tried it. A
+    successful login is critical, since a decoy account should never work.
+    """
+    if not trap_users:
+        return []
+    hits: Dict[tuple, List[AuthEvent]] = defaultdict(list)
+    for event in events:
+        # Usernames are case-sensitive on Linux, so match exactly.
+        if event.user in trap_users:
+            hits[(event.ip, event.user)].append(event)
+
+    findings = []
+    for (ip, user), evts in hits.items():
+        succeeded = any(e.outcome == "accepted" for e in evts)
+        attempts = sum(1 for e in evts if e.outcome != "invalid_user")  # don't double count sshd's paired lines
+        if succeeded:
+            summary = f"Login SUCCEEDED as decoy account '{user}'. A trap account should never authenticate."
+        else:
+            summary = f"Decoy account '{user}' tried in {max(attempts, 1)} login attempt(s). Likely using harvested credentials."
+        findings.append(
+            Finding(
+                rule="honeytoken_user",
+                severity="critical" if succeeded else "high",
+                ip=ip,
+                summary=summary,
+                mitre="T1078 Valid Accounts",
+                evidence=[e.raw for e in evts[:5]],
+            )
+        )
+    return findings
+
+
+def detect_honeytoken_paths(events: Iterable[WebEvent], trap_paths: Set[str]) -> List[Finding]:
+    """Flag any request for a decoy URL that is never linked from the real site."""
+    if not trap_paths:
+        return []
+    hits: Dict[str, List[WebEvent]] = defaultdict(list)
+    for event in events:
+        if _normalize_path(event.path) in trap_paths:
+            hits[event.ip].append(event)
+    return [
+        Finding(
+            rule="honeytoken_path",
+            severity="high",
+            ip=ip,
+            summary=f"{len(evts)} request(s) for decoy URL(s): {', '.join(sorted({_normalize_path(e.path) for e in evts}))}",
+            mitre="T1083 File and Directory Discovery",
+            evidence=[e.raw for e in evts[:5]],
+        )
+        for ip, evts in hits.items()
     ]
 
 

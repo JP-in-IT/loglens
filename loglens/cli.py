@@ -38,6 +38,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     for s in (auth, web):
         s.add_argument("--format", choices=["text", "json"], default="text")
+        s.add_argument(
+            "--honeytoken",
+            action="append",
+            default=[],
+            metavar="NAME",
+            help="Decoy username (auth) or URL path starting with / (web). Any use is flagged. Repeatable.",
+        )
+        s.add_argument("--honeytokens-file", metavar="FILE", help="File of decoy names, one per line (# comments allowed)")
         s.add_argument("--no-evidence", action="store_true", help="Hide raw log lines in text output")
         s.add_argument(
             "--min-severity",
@@ -64,12 +72,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"loglens: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
         return 2
 
+    tokens = set(args.honeytoken)
+    if args.honeytokens_file:
+        try:
+            with open(args.honeytokens_file, encoding="utf-8") as fh:
+                tokens |= detectors.load_honeytokens(fh)
+        except OSError as exc:
+            print(f"loglens: cannot read {args.honeytokens_file}: {exc.strerror}", file=sys.stderr)
+            return 2
+    trap_users, trap_paths = detectors.split_honeytokens(tokens)
+
     if args.kind == "auth":
         events = list(parsers.parse_auth_log(lines, year=args.year))
         findings = (
             detectors.detect_brute_force(events, threshold=args.threshold, window=timedelta(minutes=args.window))
             + detectors.detect_user_enumeration(events)
             + detectors.detect_success_after_failures(events)
+            + detectors.detect_honeytoken_users(events, trap_users)
         )
     else:
         events = list(parsers.parse_web_log(lines))
@@ -77,6 +96,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             detectors.detect_web_attacks(events)
             + detectors.detect_scanners(events)
             + detectors.detect_error_bursts(events, threshold=args.error_threshold)
+            + detectors.detect_honeytoken_paths(events, trap_paths)
         )
 
     cutoff = detectors.SEVERITY_ORDER[args.min_severity]
