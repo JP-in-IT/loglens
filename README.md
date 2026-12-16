@@ -51,6 +51,7 @@ LogLens report: 3 finding(s) (1 critical, 1 high, 1 medium)
 ## Options
 
 ```
+python3 -m loglens --version
 python3 -m loglens auth FILE [--year YYYY] [--threshold N] [--window MINUTES]
 python3 -m loglens web  FILE [--error-threshold N]
 
@@ -122,7 +123,7 @@ Each mitigation has a regression test in `tests/test_security.py`.
 python3 -m unittest discover -s tests -v
 ```
 
-53 tests cover the parsers, every detection rule (including the cases that should *not* fire), the CLI, and the hostile-input cases above. GitHub Actions runs them on every push across Python 3.10–3.13.
+54 tests cover the parsers, every detection rule (including the cases that should *not* fire), the CLI, and the hostile-input cases above. GitHub Actions runs them on every push across Python 3.10–3.13.
 
 ## Limitations and next steps
 

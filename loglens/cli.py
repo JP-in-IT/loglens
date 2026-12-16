@@ -12,7 +12,7 @@ import sys
 from datetime import timedelta
 from typing import List, Optional
 
-from . import detectors, parsers, report
+from . import __version__, detectors, parsers, report
 
 
 def _positive_int(text: str) -> int:
@@ -24,6 +24,7 @@ def _positive_int(text: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="loglens", description="Detect suspicious activity in SSH and web server logs.")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="kind", required=True)
 
     auth = sub.add_parser("auth", help="Analyze an SSH auth log (auth.log / secure)")
