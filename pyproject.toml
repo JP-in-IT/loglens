@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loglens"
-version = "0.1.0"
+version = "0.2.0"
 description = "Detect brute force, account discovery, and web attacks in SSH and web server logs."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,7 +18,7 @@ loglens = "loglens.cli:main"
 packages = ["loglens"]
 
 [tool.ruff]
-target-version = "py39"
+target-version = "py310"  # matches requires-python
 line-length = 130
 
 [tool.ruff.lint]
